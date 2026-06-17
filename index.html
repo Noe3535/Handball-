@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang='de'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>Handball Stats Pro</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Sora:wght@600;700&display=swap'); *{margin:0;padding:0;box-sizing:border-box;font-family:Poppins,sans-serif}
+body{background:linear-gradient(135deg,#0b6b72,#06b6d4,#22c55e);background-size:300% 300%;animation:bgMove 12s ease infinite;min-height:100vh;padding:16px;padding-bottom:calc(100px + env(safe-area-inset-bottom));color:white;-webkit-tap-highlight-color:transparent;touch-action:manipulation} @keyframes bgMove{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.page{display:none;animation:fade .35s}.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.card{background:rgba(255,255,255,.95);color:#111;border-radius:28px;padding:20px;margin-bottom:16px;box-shadow:0 12px 35px rgba(0,0,0,.25);animation:floatIn .7s ease}.card:hover{transform:translateY(-6px) scale(1.01);transition:.4s} @keyframes floatIn{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.profile{width:110px;height:110px;border-radius:50%;display:block;margin:auto;object-fit:cover;border:4px solid white;animation:profileFloat 4s infinite ease-in-out;box-shadow:0 0 25px rgba(255,255,255,.5)} @keyframes profileFloat{50%{transform:translateY(-8px) scale(1.03)}}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.box{background:#d9fbf5;padding:15px;border-radius:20px;text-align:center;transition:.3s}.box:hover{transform:scale(1.03)}
+button,input,textarea{width:100%;padding:14px;border:none;border-radius:16px;margin-top:8px}
+button{background:linear-gradient(90deg,#0891b2,#22c55e);color:white;font-weight:bold;transition:.35s;box-shadow:0 8px 20px rgba(0,0,0,.25)} button:hover{transform:translateY(-3px) scale(1.03)} button:active{transform:scale(.93)} @media(max-width:700px){.card:hover,.box:hover,.day:hover{transform:none}.profile{width:95px;height:95px}}
+nav{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:10px;right:10px;display:flex;gap:8px;z-index:1000}.navbtn{background:white;color:black}.active{background:#0b6b72;color:white}
+.game{background:#ecfeff;border-radius:16px;padding:12px;margin-top:10px;color:black}
+.settingsBtn{position:fixed;right:15px;top:15px;width:50px;height:50px;border-radius:50%}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;justify-content:center;align-items:center;padding:20px;backdrop-filter:blur(8px)} .settingsCard{background:linear-gradient(180deg,#ffffff,#dffaf7);border-radius:30px;padding:25px;box-shadow:0 20px 40px rgba(0,0,0,.3)} .detailImg{width:100%;border-radius:16px;margin-top:10px}
+.calendarGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{background:white;color:black;padding:12px;border-radius:12px;text-align:center;min-height:82px;font-size:13px;transition:.35s}.day:hover{transform:scale(1.08) rotate(2deg)}.hasGame{background:#22c55e;color:white}
+</style></head><body>
+<button class='settingsBtn' onclick='openSettings()'>⚙️</button>
+<div id='home' class='page show'>
+<img class='profile' id='pic'><div class='card'><div style='margin-bottom:14px'><div id='welcome' style='font-family:Sora,sans-serif;font-size:30px;font-weight:700;line-height:1.1'></div><div id='name' style='opacity:.7;font-size:15px;margin-top:6px'></div></div><div class='stats'><div class='box'>Spiele<br><b id='games'>0</b></div><div class='box' id='mainStat1'>Saisontore<br><b id='goals'>0</b></div><div class='box' id='mainStat2'>Wurfquote<br><b id='quote'>0%</b></div><div class='box'>⭐ Bestes Spiel<br><b id='bestHome'>0 Tore</b></div></div></div><div style='margin:20px 0;position:relative;overflow:hidden;border-radius:28px;height:250px'><img id='slideshow' style='width:100%;height:250px;object-fit:cover;transition:1s'><div style='position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.7),transparent)'></div><div id='slideCaption' style='position:absolute;bottom:18px;left:18px;font-size:15px;font-weight:bold;color:white;text-shadow:0 2px 10px black'>Deine Spielmomente</div></div></div>
+<div id='spiel' class='page'><div class='card'><h2>Spiel hinzufügen</h2><button onclick='startGame()'>Neues Spiel starten</button></div></div>
+<div id='calendar' class='page'><div class='card'><div style='display:flex;justify-content:space-between;align-items:center'><button onclick='changeMonth(-1)' style='width:60px'>◀</button><h2 id='monthTitle'>Mai 2026</h2><button onclick='changeMonth(1)' style='width:60px'>▶</button></div><br><div class='calendarGrid' id='cal'></div></div></div>
+<div id='history' class='page'><div class='card'><h2>Verlauf</h2><div id='list'></div></div></div><div id='statistics' class='page'><div class='card'><h2>📊 Statistiken</h2><div class='stats'><div class='box'>Ø Tore<br><b id='avgGoals'>0</b></div><div class='box'>Bestes Spiel<br><b id='bestGame'>0</b></div><div class='box'>Ges. 7m<br><b id='all7m'>0</b></div><div class='box'>Getroffene 7m<br><b id='all7mGoals'>0</b></div><div class='box'>Gelbe Karten<br><b id='allYellow'>0</b></div><div class='box'>2 Min.<br><b id='allTwoMin'>0</b></div><div class='box'>Rote Karten<br><b id='allRed'>0</b></div><div class='box'>Paraden<br><b id='allSaves'>0</b></div><div class='box'>✅ Siege<br><b id='wins'>0</b></div><div class='box'>❌ Niederlagen<br><b id='losses'>0</b></div><div class='box'>🤝 Unentschieden<br><b id='draws'>0</b></div><div class='box'>Würfe aufs Tor<br><b id='allOnGoal'>0</b></div><div class='box'>Gehaltene 7m<br><b id='allSave7'>0</b></div></div><br><canvas id='goalsChart'></canvas></div></div>
+<div class='popup' id='qpop'><div class='card'><h2 id='q'></h2><input id='ans'><input id='datePicker' type='date' style='display:none'><select id='dropdownInput' style='display:none'><option value='25/26'>Saison 25/26</option><option value='26/27'>Saison 26/27</option><option value='27/28'>Saison 27/28</option><option value='Ligaspiel'>Ligaspiel</option><option value='Cupspiel'>Cupspiel</option><option value='Testspiel'>Testspiel</option></select><div style='display:flex;gap:10px;margin-top:15px'><button onclick='backQ()'>⬅ Zurück</button><button onclick='cancelQ()'>✖ Abbrechen</button><button onclick='nextQ()'>Weiter ➜</button></div></div></div>
+<div class='popup' id='settings'><div class='settingsCard'><h2>⚙️ Einstellungen</h2><p>Persönliche Daten bearbeiten</p><br><label>Vorname</label><input id='firstName' placeholder='Vorname'><label>Nachname</label><input id='lastName' placeholder='Nachname'><label>Verein</label><input id='clubName' placeholder='Mein Verein'><label>Position</label><select id='newPosition'><option value='feld'>Feldspieler</option><option value='goalie'>Torhüter</option><option value='beides'>Beides</option></select><label>Profilfoto</label><input id='newPic' type='file' accept='image/*'><button onclick='saveSettings()'>Speichern</button><button onclick='closeSettings()'>Schliessen</button></div></div>
+<nav><button class='navbtn active' onclick='openTab("home",this)'>🏠</button><button class='navbtn' onclick='openTab("spiel",this)'>➕</button><button class='navbtn' onclick='openTab("calendar",this)'>📅</button><button class='navbtn' onclick='openTab("statistics",this)'>📊</button><button class='navbtn' onclick='openTab("history",this)'>📜</button></nav><script src='https://cdn.jsdelivr.net/npm/chart.js'></script>
+<script>
+let user=JSON.parse(localStorage.user||'{"firstName":"Max","lastName":"Mustermann","position":"feld","pic":"https://placehold.co/200"}')
+let data=JSON.parse(localStorage.games||'[]')
+pic.src=user.pic;name.innerText=user.firstName+' '+user.lastName;let begruessungen=['Willkommen zurück','Schön dich zu sehen','Bereit für dein nächstes Spiel?','Zeit für neue Rekorde'];welcome.innerText=begruessungen[Math.floor(Math.random()*begruessungen.length)]+' '+user.firstName+' 👋'
+let qs=[],step=0,g={};let slideIndex=0;let lastSlide=-1;let currentMonth=new Date().getMonth();let currentYear=new Date().getFullYear()
+function openTab(id,b){document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));document.getElementById(id).classList.add('show');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active')}
+function openSettings(){settings.style.display='flex';firstName.value=user.firstName;lastName.value=user.lastName;clubName.value=user.club||'';newPosition.value=user.position}
+function closeSettings(){settings.style.display='none'}
+function saveSettings(){user.firstName=firstName.value;user.lastName=lastName.value;user.club=clubName.value;user.position=newPosition.value;function finish(){localStorage.user=JSON.stringify(user);closeSettings();document.querySelectorAll('.page').forEach(x=>x.classList.remove('show'));home.classList.add('show');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));document.querySelector('.navbtn').classList.add('active');pic.src=user.pic;name.innerText=user.firstName+' '+user.lastName;let touchStartX=0;document.addEventListener('touchstart',e=>touchStartX=e.changedTouches[0].screenX);document.addEventListener('touchend',e=>{let end=e.changedTouches[0].screenX;let diff=touchStartX-end;if(Math.abs(diff)>100){if(document.getElementById('calendar').classList.contains('show')){if(diff>0)changeMonth(1);else changeMonth(-1)}}});update();startSlideshow()}if(newPic.files[0]){let r=new FileReader();r.onload=function(){user.pic=r.result;finish()};r.readAsDataURL(newPic.files[0])}else{finish()}}
+function startGame(){qpop.style.display='flex';g={};qs=[['date','📅 Wann war das Spiel?'],['season','🏆 Welche Saison war das?'],['gameType','🎟️ War es Liga-, Cup- oder Testspiel?'],['enemy','🏐 Gegen wen habt ihr gespielt?'],['goals','🥅 Wie viele Tore hast du geworfen?'],['shots','🎯 Wie viele Würfe hast du insgesamt genommen?'],['seven','7️⃣ Wie viele 7m hast du geworfen?'],['sevenGoals','✅ Wie viele 7m hast du getroffen?'],['yellow','🟨 Wie viele gelbe Karten hast du bekommen?'],['twoMin','⏱️ Wie viele 2‑Minuten Strafen hattest du?'],['red','🟥 Hast du eine rote Karte bekommen? Wie viele?']];if(user.position!='feld'){qs.push(['saves','🧤 Wie viele Paraden hattest du?']);qs.push(['onGoal','🥅 Wie viele Schüsse kamen auf dein Tor?']);qs.push(['save7','✋ Wie viele 7m hast du gehalten?']);qs.push(['save7all','🚫 Wie viele 7m kamen auf dein Tor?'])}qs.push(['myScore',`🏠 Wie viele Tore hatte ${user.club||'dein Verein'}?`]);qs.push(['enemyScore','🏐 Wie viele Tore hatte der Gegner?']);qs.push(['notes','📝 Möchtest du Bemerkungen zum Spiel hinzufügen?']);qs.push(['photo','📸 Wähle Fotos von diesem Spiel aus']);step=0;showQ()}
+function showQ(){q.innerText=qs[step][1];ans.value='';dropdownInput.style.display='none';if(qs[step][0]=='date'){ans.style.display='none';datePicker.style.display='block';setTimeout(()=>datePicker.focus(),100)}else if(qs[step][0]=='season'){ans.style.display='none';datePicker.style.display='none';dropdownInput.innerHTML=`<option>25/26</option><option>26/27</option><option>27/28</option>`;dropdownInput.style.display='block'}else if(qs[step][0]=='gameType'){ans.style.display='none';datePicker.style.display='none';dropdownInput.innerHTML=`<option>Ligaspiel</option><option>Cupspiel</option><option>Testspiel</option>`;dropdownInput.style.display='block'}else if(qs[step][0]=='photo'){ans.style.display='block';ans.type='file';ans.accept='image/*';ans.multiple=true;datePicker.style.display='none';setTimeout(()=>ans.focus(),100)}else{ans.style.display='block';ans.type='text';datePicker.style.display='none';setTimeout(()=>{ans.focus();ans.click()},100)}}
+function nextQ(){
+if(qs[step][0]=='photo'){
+g.photos=[];
+if(!ans.files || ans.files.length===0){
+continueNext();
+return;
+}
+let loaded=0;
+for(let file of ans.files){
+let r=new FileReader();
+r.onload=function(){
+g.photos.push(r.result);
+loaded++;
+if(loaded>=ans.files.length){
+continueNext();
+}
+};
+r.readAsDataURL(file);
+}
+return;
+}
+g[qs[step][0]]=qs[step][0]=='date'?datePicker.value:(qs[step][0]=='season'||qs[step][0]=='gameType'?dropdownInput.value:ans.value);
+continueNext();
+} function backQ(){if(step>0){step--;showQ()}} function cancelQ(){if(confirm('Spiel erfassen abbrechen?')){const popup=document.getElementById('qpop');popup.style.display='none';popup.classList.remove('show');step=0;g={};ans.value='';datePicker.value='';dropdownInput.selectedIndex=0;q.innerText='';ans.type='text';ans.style.display='block';datePicker.style.display='none';dropdownInput.style.display='none';document.activeElement.blur();}} function continueNext(){step++;if(step>=qs.length){g.result=(+g.myScore>+g.enemyScore)?'✅ Sieg':(+g.myScore<+g.enemyScore)?'❌ Niederlage':'🤝 Unentschieden';data.push(g);localStorage.games=JSON.stringify(data);qpop.style.display='none';update();startSlideshow();return}showQ()}
+function del(i){data.splice(i,1);localStorage.games=JSON.stringify(data);update()}
+let chart; function update(){games.innerText=data.length;let tg=0,ts=0,sv=0,sev=0,yel=0,best=0,sevGoals=0,two=0,red=0,onGoal=0,save7=0,w=0,l=0,d=0;list.innerHTML='';cal.innerHTML='';monthTitle.innerText=new Date(currentYear,currentMonth).toLocaleString('de-DE',{month:'long',year:'numeric'});let days=new Date(currentYear,currentMonth+1,0).getDate();for(let d=1;d<=days;d++){let found=data.find(x=>{if(!x.date)return false;let p=x.date.split('-');return +p[0]==currentYear && +p[1]-1==currentMonth && +p[2]==d});cal.innerHTML+=`<div class='day ${found?'hasGame':''}' onclick='${found?`showGame(${data.indexOf(found)})`:''}'>${d}${found?`<br>🏐<br><small>${found.enemy}</small><br><small>${found.myScore||0}:${found.enemyScore||0}</small>`:''}</div>`}data.forEach((x,i)=>{tg+=+x.goals||0;ts+=+x.shots||0;sv+=+x.saves||0;sev+=+x.seven||0;sevGoals+=+x.sevenGoals||0;yel+=+x.yellow||0;two+=+x.twoMin||0;red+=+x.red||0;onGoal+=+x.onGoal||0;save7+=+x.save7||0;best=Math.max(best,+x.goals||0);if(x.result?.includes('Sieg'))w++;else if(x.result?.includes('Niederlage'))l++;else if(x.result?.includes('Unentschieden'))d++;list.innerHTML+=`<div class='game'><b>🏐 ${x.enemy}</b><br><small>${x.season||''} • ${x.gameType||''}</small><br><b>${user.club||'Mein Verein'} ${x.myScore||0}:${x.enemyScore||0} ${x.enemy}</b><br>${x.result||''}<br>${x.date}<br>Tore:${x.goals}<br>Paraden:${x.saves||0}<br>${x.notes}<br><button onclick='showGame(${i})'>Details</button><button onclick='editGame(${i})'>✏️ Bearbeiten</button><button onclick='del(${i})'>🗑️ Löschen</button></div>`});goals.innerText=tg;quote.innerText=ts?((tg/ts)*100).toFixed(1)+'%':'0%';if(user.position=='goalie'){bestHome.innerText=best+' Paraden';mainStat1.innerHTML=`Paraden<br><b id='goals'>${sv}</b>`;mainStat2.innerHTML=`Paradequote<br><b id='quote'>${xParade=(data.reduce((a,b)=>a+(+b.onGoal||0),0)>0?(sv/data.reduce((a,b)=>a+(+b.onGoal||0),0)*100).toFixed(1):0)}%</b>`}else{bestHome.innerText=best+' Tore';mainStat1.innerHTML=`Saisontore<br><b id='goals'>${tg}</b>`;mainStat2.innerHTML=`Wurfquote<br><b id='quote'>${ts?((tg/ts)*100).toFixed(1):0}%</b>`};avgGoals.innerText=data.length?(tg/data.length).toFixed(1):0;bestGame.innerText=best;all7m.innerText=sev;all7mGoals.innerText=sevGoals;allYellow.innerText=yel;allTwoMin.innerText=two;allRed.innerText=red;allSaves.innerText=sv;allOnGoal.innerText=onGoal;allSave7.innerText=save7;wins.innerText=w;losses.innerText=l;draws.innerText=d;let ctx=document.getElementById('goalsChart');if(ctx){if(chart)chart.destroy();chart=new Chart(ctx,{type:'line',data:{labels:data.map((x,i)=>'Spiel '+(i+1)),datasets:[{label:user.position=='goalie'?'Paraden':'Tore',data:data.map(x=>user.position=='goalie'?(+x.saves||0):(+x.goals||0)),tension:.4}]},options:{responsive:true}})}}
+
+function compressImage(file,maxSize=800,quality=0.7){
+return new Promise(resolve=>{
+const img=new Image();
+img.onload=()=>{
+let w=img.width,h=img.height;
+if(w>h){if(w>maxSize){h=h*(maxSize/w);w=maxSize;}}
+else{if(h>maxSize){w=w*(maxSize/h);h=maxSize;}}
+const canvas=document.createElement('canvas');
+canvas.width=w;canvas.height=h;
+canvas.getContext('2d').drawImage(img,0,0,w,h);
+resolve(canvas.toDataURL('image/jpeg',quality));
+};
+img.src=URL.createObjectURL(file);
+});
+}
+
+function startSlideshow(){let imgs=data.flatMap(x=>(x.photos||[]).map(p=>({photo:p,enemy:x.enemy,date:x.date,myScore:x.myScore,enemyScore:x.enemyScore,result:x.result})));if(!imgs.length){slideshow.src='https://placehold.co/600x300?text=Noch+keine+Bilder';slideCaption.innerText='Lade Fotos in Spielen hoch 📸';return}function run(){slideshow.style.opacity=0;setTimeout(()=>{if(imgs.length>1){do{slideIndex=Math.floor(Math.random()*imgs.length)}while(slideIndex===lastSlide);lastSlide=slideIndex}else{slideIndex=0}slideshow.src=imgs[slideIndex].photo;slideCaption.innerText=(imgs[slideIndex].enemy||'Spiel')+' • '+(imgs[slideIndex].date||'')+' • '+(imgs[slideIndex].myScore||0)+':'+(imgs[slideIndex].enemyScore||0)+' '+(imgs[slideIndex].result||'');slideshow.style.opacity=1},300)}run();clearInterval(window.slideTimer);window.slideTimer=setInterval(run,3500)}
+function changeMonth(dir){currentMonth+=dir;if(currentMonth<0){currentMonth=11;currentYear--}if(currentMonth>11){currentMonth=0;currentYear++}update()}
+
+function editGame(i){
+let x=data[i];
+let html=`<div class='popup' style='display:flex' id='editPopup' onclick='this.remove()'>
+<div class='card' style='max-height:80vh;overflow:auto' onclick='event.stopPropagation()'>
+<h2>✏️ Spiel bearbeiten</h2>
+<label>🏐 Gegner</label><input id='eEnemy' value='${x.enemy||''}' placeholder='Gegner'>
+<label>🥅 Tore</label><input id='eGoals' value='${x.goals||0}' placeholder='Tore'>
+<label>🎯 Schüsse</label><input id='eShots' value='${x.shots||0}' placeholder='Schüsse'>
+<label>7️⃣ 7m geworfen</label><input id='eSeven' value='${x.seven||0}' placeholder='7m geworfen'>
+<label>✅ 7m getroffen</label><input id='eSevenGoals' value='${x.sevenGoals||0}' placeholder='7m getroffen'>
+<label>🟨 Gelbe Karten</label><input id='eYellow' value='${x.yellow||0}' placeholder='Gelbe Karten'>
+<label>⏱️ 2 Minuten</label><input id='eTwoMin' value='${x.twoMin||0}' placeholder='2 Minuten'>
+<label>🟥 Rote Karten</label><input id='eRed' value='${x.red||0}' placeholder='Rote Karten'>
+<label>🧤 Paraden</label><input id='eSaves' value='${x.saves||0}' placeholder='Paraden'>
+<label>🥅 Schüsse auf dein Tor</label><input id='eOnGoal' value='${x.onGoal||0}' placeholder='Schüsse auf dein Tor'>
+<label>✋ 7m gehalten</label><input id='eSave7' value='${x.save7||0}' placeholder='7m gehalten'>
+<label>🚫 7m auf dein Tor</label><input id='eSave7all' value='${x.save7all||0}' placeholder='7m auf dein Tor'>
+<label>🏠 ${user.club||'Mein Verein'} Tore</label><input id='eMyScore' value='${x.myScore||0}' placeholder='Eigene Tore'><label>🏐 Gegner Tore</label><input id='eEnemyScore' value='${x.enemyScore||0}' placeholder='Gegner Tore'><label>📝 Bemerkungen</label><textarea id='eNotes'>${x.notes||''}</textarea>
+<label>📸 Bilder verwalten</label><div id='currentPhotos'>${(x.photos||[]).map((p,idx)=>`<div style='position:relative;margin:8px 0'><img src='${p}' style='width:100%;border-radius:12px'><button style='position:absolute;top:8px;right:8px;width:45px' onclick='removePhoto(${i},${idx})'>🗑️</button></div>`).join('')}</div><label>Weitere Bilder hinzufügen</label><input id='ePhotos' type='file' accept='image/*' multiple>
+<button onclick='saveEdit(${i})'>💾 Speichern</button>
+<button onclick='editPopup.remove()'>Schliessen</button>
+</div></div>`;
+document.body.insertAdjacentHTML('beforeend',html)
+}
+
+function removePhoto(gameIndex,photoIndex){data[gameIndex].photos.splice(photoIndex,1);localStorage.games=JSON.stringify(data);document.getElementById('editPopup').remove();editGame(gameIndex);startSlideshow();update()}
+
+function saveEdit(i){
+let x=data[i];
+x.enemy=eEnemy.value;
+x.goals=eGoals.value;
+x.shots=eShots.value;
+x.seven=eSeven.value;
+x.sevenGoals=eSevenGoals.value;
+x.yellow=eYellow.value;
+x.twoMin=eTwoMin.value;
+x.red=eRed.value;
+x.saves=eSaves.value;
+x.onGoal=eOnGoal.value;
+x.save7=eSave7.value;
+x.save7all=eSave7all.value;
+x.myScore=eMyScore.value;x.enemyScore=eEnemyScore.value;x.result=(+x.myScore>+x.enemyScore)?'✅ Sieg':(+x.myScore<+x.enemyScore)?'❌ Niederlage':'🤝 Unentschieden';x.notes=eNotes.value;
+x.photos=x.photos||[];
+let files=ePhotos.files;
+if(files.length){let loaded=0;[...files].forEach(f=>{let r=new FileReader();r.onload=()=>{x.photos.push(r.result);loaded++;if(loaded===files.length){localStorage.games=JSON.stringify(data);update();startSlideshow();editPopup.remove()}};r.readAsDataURL(f)})}
+else{localStorage.games=JSON.stringify(data);update();startSlideshow();editPopup.remove()}}
+
+function showGame(i){let x=data[i];let html=`<div class='popup' style='display:flex' onclick='this.remove()'><div class='card' onclick='event.stopPropagation()'><h2>🏐 ${x.enemy}</h2><p><b>Datum:</b> ${x.date}</p><p><b>Saison:</b> ${x.season||'-'}</p><p><b>Typ:</b> ${x.gameType||'-'}</p><p><b>Tore:</b> ${x.goals||0}</p><p><b>Schüsse:</b> ${x.shots||0}</p><p><b>Paraden:</b> ${x.saves||0}</p><p><b>Bemerkungen:</b><br>${x.notes||'-'}</p>${x.photos?.length?x.photos.map(p=>`<img class='detailImg' src='${p}'>`).join(''):''}<br><button onclick='this.closest(".popup").remove()'>Schliessen</button></div></div>`;document.body.insertAdjacentHTML('beforeend',html)}
+update();startSlideshow()
+</script></body></html>
